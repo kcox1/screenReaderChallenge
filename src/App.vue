@@ -14,6 +14,7 @@ const authStore = useAuthStore();
       <img src="@/assets/no-cheating.svg" alt="Boss Evil Logo" />
       <nav aria-label="primary navigation">
         <RouterLink to="/">Home</RouterLink>
+        <RouterLink to="/about">About</RouterLink>
         <template v-if="authStore.isAuthenticated">
           <RouterLink to="/launch-control-dashboard"
             >Launch Control Dashboard</RouterLink
@@ -21,8 +22,8 @@ const authStore = useAuthStore();
           <RouterLink to="/manual-control">Manual Control</RouterLink>
           <RouterLink to="/rocket-models">Rocket Models</RouterLink>
           <RouterLink to="/code-book">Code Book</RouterLink>
+          <RouterLink to="/help">Help</RouterLink>
         </template>
-        <RouterLink to="/help">Help</RouterLink>
       </nav>
     </header>
     <main tabindex="-1" id="main">

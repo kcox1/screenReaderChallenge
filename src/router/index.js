@@ -14,6 +14,12 @@ const router = createRouter({
       meta: { title: 'Home' }
     },
     {
+      path: '/about',
+      name: 'about',
+      component: () => import('../views/AboutView.vue'),
+      meta: { title: 'About Boss Evil' }
+    },
+    {
       path: '/launch-control-dashboard',
       name: 'launch control dashboard',
       component: () => import('../views/LaunchControlView.vue'),
@@ -41,7 +47,7 @@ const router = createRouter({
       path: '/help',
       name: 'help',
       component: () => import('../views/HelpView.vue'),
-      meta: { title: 'Evil Help' }
+      meta: { title: 'Evil Help', requiresAuth: true }
     },
     {
       path: '/win',
