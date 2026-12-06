@@ -11,7 +11,7 @@ A **gamified screen reader training application**. Players use a screen reader (
 - **Vue 3** (`<script setup>`), **Vue Router**, **Pinia**, **vue3-cookies**
 - **Vite** build; deployed to **GitHub Pages** by `.github/workflows/deploy.yml` on every push to `main`
 - Node 22 (`package.json` engines `^22.12.0`, `.nvmrc`, CI `node-version`)
-- `npm run lint` is currently broken (ESLint 9 with no `eslint.config.js`)
+- ESLint 9 flat config (`eslint.config.mjs`: `@eslint/js` recommended + `eslint-plugin-vue` essential). `npm run lint` auto-fixes.
 
 ## Structure
 
@@ -95,4 +95,3 @@ document.cookie = "evilDebug=; path=/; max-age=0" // disable
 
 - The "Access denied" message isn't announced when a protected URL is loaded directly (the live region is created with the message already in it).
 - Code Book Expandable buttons lack `aria-controls`.
-- `npm run lint` is broken.
