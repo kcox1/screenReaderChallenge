@@ -18,7 +18,7 @@
   </section>
 
   <section aria-labelledby="control-code">
-    <h2 id="control-code">Abort Code Entry</h2>
+    <h2 id="control-code">Command Code Entry</h2>
     <p>
       Enter the 4 color code to manually control the rocket. Be sure to reference the <RouterLink to="/code-book">Code Book</RouterLink> for the correct code sequences. Incorrect codes may cause unintended consequences, including but not limited to: accidental launch, catastrophic system failure, or spontaneous combustion of the operator.
     </p>
