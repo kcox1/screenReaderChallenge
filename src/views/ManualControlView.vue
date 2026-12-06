@@ -37,8 +37,10 @@
 import { ref, onMounted, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { useMessagesStore } from '@/stores/messages'
+import { useAuthStore } from '@/stores/auth'
 
 const messagesStore = useMessagesStore();
+const authStore = useAuthStore();
 
 const focusTarget = ref(null);
 
@@ -109,6 +111,7 @@ function handleExecute() {
 
   // Correct code - route to win
   resetCode();
+  authStore.markWon();
   messagesStore.addMessage("Command executed: Launch aborted. Rocket Countdown Halted at 2 seconds to launch.");
   setTimeout(() => {
     router.push({ name: "win" });

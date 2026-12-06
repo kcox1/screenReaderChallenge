@@ -1,19 +1,9 @@
 <script setup>
-import { onMounted } from "vue";
 import { RouterLink, RouterView } from "vue-router";
-import { useCookies } from "vue3-cookies";
 import { useAuthStore } from "@/stores/auth";
 import Announcer from "@/components/Announcer.vue";
 
 const authStore = useAuthStore();
-const { cookies } = useCookies();
-
-onMounted(() => {
-  let authCookieValue = cookies.get("evilAuthCookie");
-  if (authCookieValue === "1") {
-    authStore.login();
-  }
-});
 </script>
 
 <template>
