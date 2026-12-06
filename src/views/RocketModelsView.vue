@@ -1,5 +1,5 @@
 <template>
-  <h1 ref="focusTarget" tabindex="-1">Rocket Model Guide</h1>
+  <h1 tabindex="-1">Rocket Model Guide</h1>
 
   <h2>Alpha Rocket</h2>
 
@@ -44,14 +44,5 @@
   <p>Currently in the design phase, the Delta Rocket is 110% AI powered and will decide for itself what to blow up, when to launch, and which governments to extort. Once our Evil Scientists perfect the prompt and solve the context window issues, this rocket should eliminate the need for white collar evil henchmen (and hench women) within BossEvil Enterprises.</p>
 
 </template>
-
-<script setup>
-import { ref, onMounted } from "vue";
-const focusTarget = ref(null);
-
-onMounted(() => {
-  focusTarget.value.focus();
-});
-</script>
 
 <style></style>

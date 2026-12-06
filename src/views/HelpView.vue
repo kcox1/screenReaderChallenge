@@ -1,5 +1,5 @@
 <template>
-  <h1 ref="focusTarget" tabindex="-1">Evil Help</h1>
+  <h1 tabindex="-1">Evil Help</h1>
 
   <h2>About Doctor Evil</h2>
 
@@ -44,11 +44,6 @@
 
 <script setup>
 import { RouterLink } from "vue-router";
-import { ref, onMounted } from "vue";
-const focusTarget = ref(null);
-onMounted(() => {
-  focusTarget.value.focus();
-});
 </script>
 
 <style></style>

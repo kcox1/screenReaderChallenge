@@ -1,5 +1,5 @@
 <template>
-  <h1 ref="focusTarget" tabindex="-1">Launch Control Dashboard</h1>
+  <h1 tabindex="-1">Launch Control Dashboard</h1>
 
   <img src="" alt="man digging with shovel icon" />
 
@@ -8,14 +8,5 @@
     cleansed of CIA malware. Please use manual control.
   </p>
 </template>
-
-<script setup>
-import { ref, onMounted } from "vue";
-const focusTarget = ref(null);
-
-onMounted(() => {
-  focusTarget.value.focus();
-});
-</script>
 
 <style></style>

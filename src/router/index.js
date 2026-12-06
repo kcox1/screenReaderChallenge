@@ -1,4 +1,5 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { nextTick } from 'vue'
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMessagesStore } from '@/stores/messages'
@@ -69,8 +70,17 @@ router.beforeEach((to) => {
 
 const SITE_TITLE = 'Evil Control Panel'
 
-router.afterEach((to) => {
+router.afterEach((to, from, failure) => {
+  if (failure) return
   document.title = to.meta.title ? `${to.meta.title} | ${SITE_TITLE}` : SITE_TITLE
+
+  // SPA focus management: move focus to the new page's heading so screen
+  // readers announce it. Skip the initial page load (the browser handles that
+  // like any normal page load) and hash-only changes such as the skip link.
+  if (from === START_LOCATION || to.path === from.path) return
+  nextTick(() => {
+    document.querySelector('main h1')?.focus()
+  })
 })
 
 export default router

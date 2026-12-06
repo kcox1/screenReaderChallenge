@@ -1,5 +1,5 @@
 <template>
-  <h1 tabindex="-1" ref="focusTarget">Launch aborted. Rocket countdown halted at 2 seconds to launch.</h1>
+  <h1 tabindex="-1">Launch aborted. Rocket countdown halted at 2 seconds to launch.</h1>
 
   <h2>I'll get you next time!</h2>
 
@@ -21,14 +21,5 @@
 
   <p>PS: Ignore the self-destruct timer countdown, I'm sure it's nothing</p>
 </template>
-
-<script setup>
-import { ref, onMounted } from "vue";
-const focusTarget = ref(null);
-
-onMounted(() => {
-  focusTarget.value.focus();
-});
-</script>
 
 <style></style>

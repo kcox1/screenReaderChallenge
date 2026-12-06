@@ -1,6 +1,6 @@
 <template>
 
-  <h1 ref="focusTarget" tabindex="-1">Manual Rocket Control</h1>
+  <h1 tabindex="-1">Manual Rocket Control</h1>
 
   <section aria-labelledby="rocket-selection">
     <h2 id="rocket-selection">Rocket Selection</h2>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
@@ -42,12 +42,6 @@ import { saltedHash } from '@/utils/hash'
 
 const messagesStore = useMessagesStore();
 const authStore = useAuthStore();
-
-const focusTarget = ref(null);
-
-onMounted(() => {
-  focusTarget.value.focus();
-});
 
 const selectedRocket = ref("");
 const buttonSequence = ref([]);
