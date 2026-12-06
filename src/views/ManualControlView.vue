@@ -26,6 +26,9 @@
       <button @click="handleButton('green')">Green</button>
       <button @click="handleButton('blue')">Blue</button>
     </div>
+    <!-- Always rendered so screen readers register the live region before its
+         first update. Atomic so each press re-reads the whole entered code. -->
+    <div aria-live="polite" aria-atomic="true">{{ codeText }}</div>
     <div>
       <button @click="handleExecute">Execute Command</button>
       <button @click="resetCode">Reset</button>
@@ -34,7 +37,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
@@ -45,6 +48,10 @@ const authStore = useAuthStore();
 
 const selectedRocket = ref("");
 const buttonSequence = ref([]);
+// Feedback for the entered code, e.g. "code: blue red". Empty when cleared.
+const codeText = computed(() =>
+  buttonSequence.value.length ? `code: ${buttonSequence.value.join(" ")}` : ""
+);
 
 const router = useRouter();
 
