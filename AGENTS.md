@@ -1,0 +1,98 @@
+# Screen Reader Challenge - Project Architecture
+
+## High-Level Purpose
+
+A **gamified screen reader training application**. Players use a screen reader (VoiceOver) to log in to Boss Evil's control panel and stop a rocket launch by entering a color code, without being able to see the screen.
+
+**Accessibility is the top priority.** Players learn screen reader habits from this app, so it must model correct patterns (focus management, live regions, headings, page titles). Treat accessibility regressions as bugs.
+
+## Tech Stack
+
+- **Vue 3** (`<script setup>`), **Vue Router**, **Pinia**, **vue3-cookies**
+- **Vite** build; deployed to **GitHub Pages** by `.github/workflows/deploy.yml` on every push to `main`
+- Node 18.15.0 is pinned (`package.json`, `.nvmrc`, CI)
+- `npm run lint` is currently broken (ESLint 9 with no `eslint.config.js`)
+
+## Structure
+
+```
+src/
+├── App.vue              Layout: skip link, header/nav, main, footer, <Announcer>
+├── main.js              App setup; adds body.debug class in debug mode
+├── debug.js             isDebug flag (from the evilDebug cookie)
+├── router/index.js      Routes, auth/win guards, page titles, SPA focus management
+├── stores/auth.js       Login state (restored from cookie) and won flag
+├── stores/messages.js   Announcer messages with 5s auto-clear
+├── utils/hash.js        saltedHash() for answer checks
+├── components/
+│   ├── Announcer.vue    Global polite live region
+│   └── Expandable.vue   Disclosure button (aria-expanded)
+└── views/               One component per route (below)
+```
+
+## Routes and Game Flow
+
+| Route | View | Access | Purpose |
+|---|---|---|---|
+| `/` | HomeView | Public | Login form, password hint button, logout |
+| `/about` | AboutView | Public | "About Boss Evil": holds the password clue |
+| `/launch-control-dashboard` | LaunchControlView | Login | "Down for maintenance", points to manual control |
+| `/manual-control` | ManualControlView | Login | **Main gameplay**: pick a rocket, enter a 4-color code |
+| `/code-book` | CodeBookView | Login | Code prefixes per rocket and command codes (Expandable sections) |
+| `/rocket-models` | RocketModelsView | Login | Background on each rocket; reveals which is on the launch pad |
+| `/help` | HelpView | Login | Instructions for the authenticated pages |
+| `/win` | WinView | Login + won | Victory page |
+
+Unknown paths redirect to `/`.
+
+1. **Login.** The username is Boss Evil's name. The password hint (Home's "Forgot password?" button) says it is his pet's name plus the year BossEvil Enterprises was founded; both are on the About page.
+2. **Find the code.** Rocket Models says which rocket is on the launch pad. Code Book gives that rocket's 3-color prefix and the 1-color command code for "Abort Launch".
+3. **Manual Control.** Select the rocket, press the 4 color buttons, then Execute. Wrong rocket, wrong length, wrong prefix, and the other two command codes each produce a specific announcer message and reset the code.
+4. **Win.** The correct code sets the won flag and navigates immediately to `/win`.
+
+## Answer Checking (Light Obfuscation)
+
+Credentials and the abort code are stored only as `saltedHash()` values (SHA-256 of `"boss-evil:" + value`, via Web Crypto) so answers aren't readable in the JS bundle. This is **deliberately not real security**: the goal is to discourage casual cheating, not stop determined players. Keep anti-cheat measures simple.
+
+- Login (`HomeView.vue`): lowercased username and password are hashed and compared.
+- Abort code (`ManualControlView.vue`): hashes of `"rocket"`, `"rocket:c1,c2,c3"` (prefix) and `"rocket:c1,c2,c3,c4"` (full code). The two wrong-command messages are looked up by full-code hash so the winning color can't be deduced by elimination.
+- Generate a new hash: `printf '%s' 'boss-evil:value' | shasum -a 256`
+- Web Crypto requires a secure context (HTTPS or `localhost`).
+
+## Auth and Guards
+
+- Login sets the `evilAuthCookie=1` cookie; `stores/auth.js` reads it when the store is created, so guards see the right state on the first navigation (including refreshes).
+- `router.beforeEach`: routes with `meta.requiresAuth` redirect logged-out users to Home with an "Access denied" announcer message. `/win` also has `meta.requiresWin` and redirects to Manual Control unless the won flag is set.
+- The won flag is in memory only (refreshing `/win` sends you back to Manual Control). Logout clears it.
+
+## Accessibility Patterns
+
+- **Everything is visually hidden** by the `.no-cheating` class in `App.vue` (off-screen, clipped). Sighted players see only the background image. This is intentional.
+- **Placeholder images** all use `src/assets/no-cheating.svg` (a full-page "No Cheating" sign) with descriptive `alt` text written as if the image were real.
+- **SPA focus management** is centralized in `router.afterEach`: after in-app navigation it focuses `main h1` (each view's `<h1 tabindex="-1">`). It skips the initial page load, failed/duplicate navigations, and hash-only changes (the skip link). Views must not focus their own headings on mount. HomeView additionally focuses its `<h2>` after login/logout.
+- **Page titles**: each route's `meta.title` sets `document.title` as `"<Title> | Evil Control Panel"`. Keep titles in sync with the view's `<h1>`.
+- **Announcer** (`Announcer.vue` + `stores/messages.js`): one global `aria-live="polite" aria-atomic="true"` region. New messages are appended (never dropped) and restart a 5-second timer that clears all messages. Double announcements are an accepted trade-off; this design was approved by the accessibility vendor. Use `useMessagesStore().addMessage(text)`.
+- **Don't announce right before navigating.** A focus move to the new page's heading cuts off pending live-region speech. Put the outcome in the destination's `<h1>` instead (see WinView).
+- **Code entry feedback** (`ManualControlView.vue`): a separate polite, atomic live region after the color buttons shows `code: blue red …`. It's bound to the entered sequence (cleared by Reset or Execute), not the announcer, so it doesn't time out.
+- Skip link (`#main`), labelled form fields, `aria-expanded` disclosures, `aria-labelledby` sections.
+
+## Debug Mode
+
+For manual testing, set a cookie and reload to show the hidden UI without the background image (images shrink to 100×100):
+
+```js
+document.cookie = "evilDebug=1; path=/"          // enable
+document.cookie = "evilDebug=; path=/; max-age=0" // disable
+```
+
+## Deployment and URLs
+
+- `vite.config.js` sets `base: '/screenReaderChallenge/'`, which must match the GitHub Pages path (the repo name). The router uses it via `import.meta.env.BASE_URL`. Update it if the repo is renamed or a custom domain is added.
+- The build copies `dist/index.html` to `dist/404.html` so GitHub Pages boots the SPA for deep links (refresh, bookmarks).
+- Local dev runs at `http://localhost:5173/screenReaderChallenge/`.
+
+## Known Open Issues
+
+- The "Access denied" message isn't announced when a protected URL is loaded directly (the live region is created with the message already in it).
+- Code Book Expandable buttons lack `aria-controls`.
+- `npm run lint` is broken; Node 18 is end-of-life.
