@@ -19,3 +19,9 @@ body {
 body.debug {
   background: none;
 }
+
+/* Keep the placeholder images from filling the page while debugging */
+body.debug img {
+  width: 100px;
+  height: 100px;
+}

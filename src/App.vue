@@ -11,7 +11,7 @@ const authStore = useAuthStore();
   <div :class="{ 'no-cheating': !isDebug }">
     <a href="#main">Skip to main content</a>
     <header aria-label="header">
-      <img src="" alt="Boss Evil Logo" />
+      <img src="@/assets/no-cheating.svg" alt="Boss Evil Logo" />
       <nav aria-label="primary navigation">
         <RouterLink to="/">Home</RouterLink>
         <template v-if="authStore.isAuthenticated">
