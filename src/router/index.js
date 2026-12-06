@@ -1,8 +1,9 @@
 import { nextTick } from 'vue'
-import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION, isNavigationFailure, NavigationFailureType } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMessagesStore } from '@/stores/messages'
+import { useNoticeStore } from '@/stores/notice'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -62,28 +63,44 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach((to) => {
+// Redirect with a notice shown on the destination page and in its title.
+// For in-app navigations, also announce it: the live region already exists
+// then, whereas on an initial page load it would be created with the text
+// already in it and not be announced.
+function redirectWithNotice(from, route, title, text) {
+  useNoticeStore().setPending(title, text)
+  if (from !== START_LOCATION) useMessagesStore().addMessage(text)
+  return route
+}
+
+router.beforeEach((to, from) => {
   const authStore = useAuthStore()
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    useMessagesStore().addMessage("Access denied. Log in to continue.")
-    return { name: 'home' }
+    return redirectWithNotice(from, { name: 'home' },
+      'Access denied', 'Access denied. Log in to continue.')
   }
   if (to.meta.requiresWin && !authStore.hasWon) {
-    useMessagesStore().addMessage("Launch has not been aborted. Use manual control.")
-    return { name: 'manual control' }
+    return redirectWithNotice(from, { name: 'manual control' },
+      'Launch not aborted', 'Launch has not been aborted. Use manual control.')
   }
 })
 
-const SITE_TITLE = 'Evil Control Panel'
-
 router.afterEach((to, from, failure) => {
-  if (failure) return
-  document.title = to.meta.title ? `${to.meta.title} | ${SITE_TITLE}` : SITE_TITLE
+  const notice = useNoticeStore()
+  if (failure) {
+    // A guard redirect back to the current page ends as a "duplicated"
+    // failure; still show its notice. Any other failure drops the notice.
+    if (!isNavigationFailure(failure, NavigationFailureType.duplicated) || !notice.hasPending()) {
+      notice.discardPending()
+      return
+    }
+  }
+  notice.promotePending()
 
   // SPA focus management: move focus to the new page's heading so screen
   // readers announce it. Skip the initial page load (the browser handles that
   // like any normal page load) and hash-only changes such as the skip link.
-  if (from === START_LOCATION || to.path === from.path) return
+  if (failure || from === START_LOCATION || to.path === from.path) return
   nextTick(() => {
     document.querySelector('main h1')?.focus()
   })

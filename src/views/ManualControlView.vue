@@ -2,6 +2,8 @@
 
   <h1 tabindex="-1">Manual Rocket Control</h1>
 
+  <RouteNotice />
+
   <section aria-labelledby="rocket-selection">
     <h2 id="rocket-selection">Rocket Selection</h2>
 
@@ -42,6 +44,7 @@ import { useRouter } from "vue-router";
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
 import { saltedHash } from '@/utils/hash'
+import RouteNotice from '@/components/RouteNotice.vue'
 
 const messagesStore = useMessagesStore();
 const authStore = useAuthStore();

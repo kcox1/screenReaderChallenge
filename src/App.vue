@@ -1,10 +1,24 @@
 <script setup>
-import { RouterLink, RouterView } from "vue-router";
+import { watchEffect } from "vue";
+import { RouterLink, RouterView, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
+import { useNoticeStore } from "@/stores/notice";
 import Announcer from "@/components/Announcer.vue";
 import { isDebug } from "@/debug";
 
 const authStore = useAuthStore();
+const route = useRoute();
+const notice = useNoticeStore();
+
+// Page title: "<Page> | Evil Control Panel", prefixed by any redirect notice
+// (e.g. "Access denied: Home | Evil Control Panel"). Screen readers read the
+// title on page load, so the prefix is heard immediately. Reactive, so it
+// updates when the route changes or the notice is cleared.
+const SITE_TITLE = "Evil Control Panel";
+watchEffect(() => {
+  const pageTitle = route.meta.title ? `${route.meta.title} | ${SITE_TITLE}` : SITE_TITLE;
+  document.title = notice.current ? `${notice.current.title}: ${pageTitle}` : pageTitle;
+});
 </script>
 
 <template>

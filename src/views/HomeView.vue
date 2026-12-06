@@ -2,6 +2,8 @@
 
   <h1 tabindex="-1">Home</h1>
 
+  <RouteNotice v-if="!authStore.isAuthenticated" />
+
   <div v-if="!authStore.isAuthenticated">
     <h2 tabindex="-1" ref="loggedOutHeading">Authenticate to access the Evil Rocket Control System</h2>
     <p>
@@ -41,6 +43,8 @@ import { ref, nextTick } from "vue";
 import { useCookies } from "vue3-cookies";
 import { useMessagesStore } from '@/stores/messages'
 import { saltedHash } from '@/utils/hash'
+import RouteNotice from '@/components/RouteNotice.vue'
+import { useNoticeStore } from '@/stores/notice'
 
 // saltedHash() of the lowercased username and password
 const USERNAME_HASH = "516546de7d1b8146a0277bb7b032f8b22593dbfa64e75c49f6b50a71d80c16b8";
@@ -69,6 +73,7 @@ async function login(e) {
   ]);
   if (usernameOk && passwordHash === PASSWORD_HASH) {
     authStore.login();
+    useNoticeStore().clear();
     cookies.set("evilAuthCookie", "1");
     clearLogin();
     messagesStore.addMessage("Access granted!");

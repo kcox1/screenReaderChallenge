@@ -17,16 +17,18 @@ A **gamified screen reader training application**. Players use a screen reader (
 
 ```
 src/
-├── App.vue              Layout: skip link, header/nav, main, footer, <Announcer>
+├── App.vue              Layout: skip link, header/nav, main, footer, <Announcer>; page title
 ├── main.js              App setup; adds body.debug class in debug mode
 ├── debug.js             isDebug flag (from the evilDebug cookie)
-├── router/index.js      Routes, auth/win guards, page titles, SPA focus management
+├── router/index.js      Routes, auth/win guards, redirect notices, SPA focus management
 ├── stores/auth.js       Login state (restored from cookie) and won flag
 ├── stores/messages.js   Announcer messages with 5s auto-clear
+├── stores/notice.js     Redirect notice (why a guard sent the player here)
 ├── utils/hash.js        saltedHash() for answer checks
 ├── components/
 │   ├── Announcer.vue    Global polite live region
-│   └── Expandable.vue   Disclosure button (aria-expanded)
+│   ├── Expandable.vue   Disclosure button (aria-expanded)
+│   └── RouteNotice.vue  Shows the current redirect notice (after the h1)
 └── views/               One component per route (below)
 ```
 
@@ -62,7 +64,10 @@ Credentials and the abort code are stored only as `saltedHash()` values (SHA-256
 ## Auth and Guards
 
 - Login sets the `evilAuthCookie=1` cookie; `stores/auth.js` reads it when the store is created, so guards see the right state on the first navigation (including refreshes).
-- `router.beforeEach`: routes with `meta.requiresAuth` redirect logged-out users to Home with an "Access denied" announcer message. `/win` also has `meta.requiresWin` and redirects to Manual Control unless the won flag is set.
+- `router.beforeEach`: routes with `meta.requiresAuth` redirect logged-out users to Home ("Access denied"). `/win` also has `meta.requiresWin` and redirects to Manual Control unless the won flag is set ("Launch not aborted").
+- **Redirect notices** (`redirectWithNotice` in the router, `stores/notice.js`, `RouteNotice.vue`): the reason is shown on the destination page right after its `<h1>` and as a title prefix (`"Access denied: Home | Evil Control Panel"`), because screen readers read the title on page load but don't announce a live region that is created with text already in it. In-app redirects also post an announcer message. The notice clears on the next navigation, and on login.
+  - A guard redirect to the page you're already on ends as a "duplicated" navigation failure; `afterEach` still shows its notice. Any other failure discards it.
+  - A new redirect target needs `<RouteNotice />` after its `<h1>`.
 - The won flag is in memory only (refreshing `/win` sends you back to Manual Control). Logout clears it.
 
 ## Accessibility Patterns
@@ -70,7 +75,7 @@ Credentials and the abort code are stored only as `saltedHash()` values (SHA-256
 - **Everything is visually hidden** by the `.no-cheating` class in `App.vue` (off-screen, clipped). Sighted players see only the background image. This is intentional.
 - **Placeholder images** all use `src/assets/no-cheating.svg` (a full-page "No Cheating" sign) with descriptive `alt` text written as if the image were real.
 - **SPA focus management** is centralized in `router.afterEach`: after in-app navigation it focuses `main h1` (each view's `<h1 tabindex="-1">`). It skips the initial page load, failed/duplicate navigations, and hash-only changes (the skip link). Views must not focus their own headings on mount. HomeView additionally focuses its `<h2>` after login/logout.
-- **Page titles**: each route's `meta.title` sets `document.title` as `"<Title> | Evil Control Panel"`. Keep titles in sync with the view's `<h1>`.
+- **Page titles**: a `watchEffect` in `App.vue` sets `document.title` to `"<meta.title> | Evil Control Panel"`, prefixed by any redirect notice. Keep `meta.title` in sync with the view's `<h1>`.
 - **Announcer** (`Announcer.vue` + `stores/messages.js`): one global `aria-live="polite" aria-atomic="true"` region. New messages are appended (never dropped) and restart a 5-second timer that clears all messages. Double announcements are an accepted trade-off; this design was approved by the accessibility vendor. Use `useMessagesStore().addMessage(text)`.
 - **Don't announce right before navigating.** A focus move to the new page's heading cuts off pending live-region speech. Put the outcome in the destination's `<h1>` instead (see WinView).
 - **Code entry feedback** (`ManualControlView.vue`): a separate polite, atomic live region after the color buttons shows `code: blue red …`. It's bound to the entered sequence (cleared by Reset or Execute), not the announcer, so it doesn't time out.
@@ -93,5 +98,4 @@ document.cookie = "evilDebug=; path=/; max-age=0" // disable
 
 ## Known Open Issues
 
-- The "Access denied" message isn't announced when a protected URL is loaded directly (the live region is created with the message already in it).
 - Code Book Expandable buttons lack `aria-controls`.
