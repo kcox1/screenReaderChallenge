@@ -29,8 +29,7 @@ const authStore = useAuthStore();
       <RouterView />
     </main>
     <footer aria-label="footer">
-      &copy; 2026 BossEvil Enterprises, a subsidiary of the Evil League of Evil inc.
-      Inc.
+      &copy; 2026 BossEvil Enterprises, a subsidiary of the Evil League of Evil Inc.
     </footer>
     <Announcer />
   </div>
