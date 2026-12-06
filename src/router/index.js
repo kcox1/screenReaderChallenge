@@ -9,42 +9,44 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: HomeView
+      component: HomeView,
+      meta: { title: 'Home' }
     },
     {
       path: '/launch-control-dashboard',
       name: 'launch control dashboard',
       component: () => import('../views/LaunchControlView.vue'),
-      meta: { requiresAuth: true }
+      meta: { title: 'Launch Control Dashboard', requiresAuth: true }
     },
     {
       path: '/manual-control',
       name: 'manual control',
       component: () => import('../views/ManualControlView.vue'),
-      meta: { requiresAuth: true }
+      meta: { title: 'Manual Rocket Control', requiresAuth: true }
     },
     {
       path: '/code-book',
       name: 'code book',
       component: () => import('../views/CodeBookView.vue'),
-      meta: { requiresAuth: true }
+      meta: { title: 'Code Book', requiresAuth: true }
     },
     {
       path: '/rocket-models',
       name: 'rocket models',
       component: () => import('../views/RocketModelsView.vue'),
-      meta: { requiresAuth: true }
+      meta: { title: 'Rocket Model Guide', requiresAuth: true }
     },
     {
       path: '/help',
       name: 'help',
-      component: () => import('../views/HelpView.vue')
+      component: () => import('../views/HelpView.vue'),
+      meta: { title: 'Evil Help' }
     },
     {
       path: '/win',
       name: 'win',
       component: () => import('../views/WinView.vue'),
-      meta: { requiresAuth: true, requiresWin: true }
+      meta: { title: 'Launch Aborted', requiresAuth: true, requiresWin: true }
     },
     {
       path: '/:pathMatch(.*)*',
@@ -63,6 +65,12 @@ router.beforeEach((to) => {
     useMessagesStore().addMessage("Launch has not been aborted. Use manual control.")
     return { name: 'manual control' }
   }
+})
+
+const SITE_TITLE = 'Evil Control Panel'
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} | ${SITE_TITLE}` : SITE_TITLE
 })
 
 export default router
