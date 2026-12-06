@@ -109,14 +109,12 @@ function handleExecute() {
     return;
   }
 
-  // Correct code - route to win
+  // Correct code - route to win. Navigate immediately and let the win page's
+  // focused heading carry the success message; a live announcement here would
+  // be cut off by the focus move.
   resetCode();
   authStore.markWon();
-  messagesStore.addMessage("Command executed: Launch aborted. Rocket Countdown Halted at 2 seconds to launch.");
-  setTimeout(() => {
-    router.push({ name: "win" });
-  }, 1000);
-
+  router.push({ name: "win" });
 }
 
 function resetCode() {
