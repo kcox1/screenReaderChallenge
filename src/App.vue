@@ -2,12 +2,13 @@
 import { RouterLink, RouterView } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import Announcer from "@/components/Announcer.vue";
+import { isDebug } from "@/debug";
 
 const authStore = useAuthStore();
 </script>
 
 <template>
-  <div class="no-cheating">
+  <div :class="{ 'no-cheating': !isDebug }">
     <a href="#main">Skip to main content</a>
     <header aria-label="header">
       <img src="" alt="Boss Evil Logo" />
