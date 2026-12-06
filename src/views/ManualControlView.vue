@@ -34,10 +34,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
+import { saltedHash } from '@/utils/hash'
 
 const messagesStore = useMessagesStore();
 const authStore = useAuthStore();
@@ -57,62 +58,53 @@ function handleButton(color) {
   buttonSequence.value.push(color);
 }
 
-function validatePrefix() {
-  return (buttonSequence.value.length === 4 &&
-    buttonSequence.value[0] === "red" &&
-    buttonSequence.value[1] === "red" &&
-    buttonSequence.value[2] === "blue");
-}
+// Answers are stored as saltedHash() values so they aren't readable in the
+// bundle. Inputs are hashed as "rocket", "rocket:c1,c2,c3" (prefix) and
+// "rocket:c1,c2,c3,c4" (full code).
+const ROCKET_HASH = "fbfa4d577a589ca43212ef325ff3e4988bf30238ae349ec0b1635727dc99a080";
+const PREFIX_HASH = "71bd793190e90f65c1936f2f4f1d6b215902846289b70b85efb852bb5dc69fec";
+const WIN_HASH = "b44eed4e943a0d6347da0d8277885ae64b0bba062657009da64ee919bc4f579e";
+// Full codes with a valid prefix but a non-abort command
+const COMMAND_MESSAGES = {
+  "a80ca5760c08e41fe51b17319b1a52c1d8eb968a3768df340417c5fed2330c44":
+    "Error: Launch Countdown already in progress. Code reset.",
+  "33a8abdd60a860b3e3262113bd21374d8611140dbd66ee4585aab972b060ea93":
+    "Error: Docking clamps may not be released while countdown is in progress. Code reset.",
+};
 
-function validateSuffix() {
-  return buttonSequence.value[3] === "green";
-}
+async function handleExecute() {
+  // Snapshot inputs so presses during the async hashing can't change the check
+  const rocket = selectedRocket.value;
+  const sequence = [...buttonSequence.value];
+  resetCode();
 
-function validateRocket() {
-  if (selectedRocket.value === "omega") {
-    return true;
-  }
-  return false;
-}
-
-function handleExecute() {
   // Incorrect rocket
-  if (!validateRocket()) {
+  if (await saltedHash(rocket) !== ROCKET_HASH) {
     messagesStore.addMessage("Selected rocket is not on launch pad. Code reset.");
-    resetCode();
     return;
   }
   // Too few or too many button presses
-  if (buttonSequence.value.length !== 4) {
+  if (sequence.length !== 4) {
     messagesStore.addMessage("Error: invalid code length. Code reset.");
-    resetCode();
     return;
   }
 
   // Invalid prefix
-  if(!validatePrefix()) {
+  if (await saltedHash(`${rocket}:${sequence.slice(0, 3).join(",")}`) !== PREFIX_HASH) {
     messagesStore.addMessage("Error: Code invalid for rocket currently on launch pad. Code reset.");
-    resetCode();
     return;
   }
 
-  // Invalid suffix
-  if(!validateSuffix()) {
-    if(buttonSequence.value[3] === "red") {
-      messagesStore.addMessage("Error: Launch Countdown already in progress. Code reset.");
-    } else if (buttonSequence.value[3] === "blue") {
-      messagesStore.addMessage("Error: Docking clamps may not be released while countdown is in progress. Code reset.");
-    } else {
-      messagesStore.addMessage("Error: Command code invalid. Code reset.");
-    }
-    resetCode();
+  // Valid prefix: check the command
+  const codeHash = await saltedHash(`${rocket}:${sequence.join(",")}`);
+  if (codeHash !== WIN_HASH) {
+    messagesStore.addMessage(COMMAND_MESSAGES[codeHash] ?? "Error: Command code invalid. Code reset.");
     return;
   }
 
   // Correct code - route to win. Navigate immediately and let the win page's
   // focused heading carry the success message; a live announcement here would
   // be cut off by the focus move.
-  resetCode();
   authStore.markWon();
   router.push({ name: "win" });
 }
