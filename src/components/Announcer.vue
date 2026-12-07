@@ -6,7 +6,7 @@ const store = useMessagesStore()
 
 <template>
   <div aria-live="polite" aria-atomic="true">
-    <div v-for="(message, index) in store.messages" :key="index">
+    <div v-for="message in store.messages" :key="message.id">
       {{ message.text }}
     </div>
   </div>

@@ -1,25 +1,28 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
+// How long messages stay in the live region after the most recent one is added.
+const CLEAR_DELAY_MS = 5000
+
 export const useMessagesStore = defineStore('messages', () => {
   const messages = ref([])
+  let nextId = 0
+  let clearTimer = null
 
-  function pruneOldMessages() {
-    const now = Date.now()
-    messages.value = messages.value.filter(
-      (msg) => now - msg.timestamp < 10000
-    )
-  }
-
+  // Append rather than replace so no announcement is ever dropped. Because the
+  // live region is aria-atomic, appending re-announces all current messages.
+  // Each new message restarts the clear timer.
   function addMessage(text) {
-    messages.value.push({
-      text,
-      timestamp: Date.now()
-    })
-    pruneOldMessages()
+    messages.value.push({ id: nextId++, text })
+    if (clearTimer) clearTimeout(clearTimer)
+    clearTimer = setTimeout(clearMessages, CLEAR_DELAY_MS)
   }
 
   function clearMessages() {
+    if (clearTimer) {
+      clearTimeout(clearTimer)
+      clearTimer = null
+    }
     messages.value = []
   }
 

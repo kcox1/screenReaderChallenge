@@ -2,6 +2,8 @@
 
   <h1 tabindex="-1">Home</h1>
 
+  <RouteNotice v-if="!authStore.isAuthenticated" />
+
   <div v-if="!authStore.isAuthenticated">
     <h2 tabindex="-1" ref="loggedOutHeading">Authenticate to access the Evil Rocket Control System</h2>
     <p>
@@ -40,6 +42,13 @@ import { useAuthStore } from "@/stores/auth";
 import { ref, nextTick } from "vue";
 import { useCookies } from "vue3-cookies";
 import { useMessagesStore } from '@/stores/messages'
+import { saltedHash } from '@/utils/hash'
+import RouteNotice from '@/components/RouteNotice.vue'
+import { useNoticeStore } from '@/stores/notice'
+
+// saltedHash() of the lowercased username and password
+const USERNAME_HASH = "516546de7d1b8146a0277bb7b032f8b22593dbfa64e75c49f6b50a71d80c16b8";
+const PASSWORD_HASH = "aaa63ceeb465e576136721198d2007d45a5ba94e534368400ddd552c82c18eb2";
 
 const messagesStore = useMessagesStore()
 
@@ -52,13 +61,19 @@ const password = ref("");
 const loggedInHeading = ref();
 const loggedOutHeading = ref();
 
-function login(e) {
+function isValidUsername(value) {
+  return saltedHash(value.toLowerCase()).then((hash) => hash === USERNAME_HASH);
+}
+
+async function login(e) {
   e.preventDefault();
-  // TODO: Make this more secure before Boss Evil finds out and hunts us for sport!
-  console.log("Username", username.value.toLowerCase());
-  console.log("Password", password.value.toLowerCase());
-  if (username.value.toLowerCase() === "bossevil" && password.value.toLowerCase() === "kitty1987") {
+  const [usernameOk, passwordHash] = await Promise.all([
+    isValidUsername(username.value),
+    saltedHash(password.value.toLowerCase()),
+  ]);
+  if (usernameOk && passwordHash === PASSWORD_HASH) {
     authStore.login();
+    useNoticeStore().clear();
     cookies.set("evilAuthCookie", "1");
     clearLogin();
     messagesStore.addMessage("Access granted!");
@@ -84,8 +99,8 @@ function clearLogin() {
   password.value = "";
 }
 
-function passwordHint() {
-  if(username.value.toLowerCase() === "bossevil") {
+async function passwordHint() {
+  if (await isValidUsername(username.value)) {
     messagesStore.addMessage("Your password hint is: your pet name plus the year BossEvil Enterprises was founded");
   } else {
     messagesStore.addMessage("Enter a valid username to receive a password hint");

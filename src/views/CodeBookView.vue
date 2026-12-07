@@ -1,6 +1,6 @@
 <template>
   <div class="about">
-    <h1 ref="focusTarget" tabindex="-1">Code Book</h1>
+    <h1 tabindex="-1">Code Book</h1>
 
     <p>
       This code book contains all required documentation for rocket codes.
@@ -56,12 +56,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
 import Expandable from "../components/Expandable.vue";
-import { ref, onMounted } from "vue";
-const focusTarget = ref(null);
-
-onMounted(() => {
-  focusTarget.value.focus();
-});
 </script>
 
 <style></style>
