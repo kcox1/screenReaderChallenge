@@ -10,11 +10,11 @@ const authStore = useAuthStore();
 const route = useRoute();
 const notice = useNoticeStore();
 
-// Page title: "<Page> | Evil Control Panel", prefixed by any redirect notice
-// (e.g. "Access denied: Home | Evil Control Panel"). Screen readers read the
+// Page title: "<Page> | Evil Intranet", prefixed by any redirect notice
+// (e.g. "Access denied: Home | Evil Intranet"). Screen readers read the
 // title on page load, so the prefix is heard immediately. Reactive, so it
 // updates when the route changes or the notice is cleared.
-const SITE_TITLE = "Evil Control Panel";
+const SITE_TITLE = "Evil Intranet";
 watchEffect(() => {
   const pageTitle = route.meta.title ? `${route.meta.title} | ${SITE_TITLE}` : SITE_TITLE;
   document.title = notice.current ? `${notice.current.title}: ${pageTitle}` : pageTitle;
