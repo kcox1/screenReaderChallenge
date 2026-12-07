@@ -64,26 +64,30 @@ const router = createRouter({
 })
 
 // Redirect with a notice shown on the destination page and in its title.
-// For in-app navigations, also announce it: the live region already exists
-// then, whereas on an initial page load it would be created with the text
-// already in it and not be announced.
-function redirectWithNotice(from, route, title, text) {
+// For in-app navigations, afterEach also announces it along with the page
+// title.
+function redirectWithNotice(route, title, text) {
   useNoticeStore().setPending(title, text)
-  if (from !== START_LOCATION) useMessagesStore().addMessage(text)
   return route
 }
 
-router.beforeEach((to, from) => {
+router.beforeEach((to) => {
   const authStore = useAuthStore()
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    return redirectWithNotice(from, { name: 'home' },
+    return redirectWithNotice({ name: 'home' },
       'Access denied', 'Access denied. Log in to continue.')
   }
   if (to.meta.requiresWin && !authStore.hasWon) {
-    return redirectWithNotice(from, { name: 'manual control' },
+    return redirectWithNotice({ name: 'manual control' },
       'Launch not aborted', 'Launch has not been aborted. Use manual control.')
   }
 })
+
+// How long to wait after moving focus before announcing the new page. Raise
+// it if Safari VoiceOver still skips the announcement; lower it if the pause
+// feels too long.
+const ANNOUNCE_DELAY_MS = 300
+let announceTimer = null
 
 router.afterEach((to, from, failure) => {
   const notice = useNoticeStore()
@@ -97,12 +101,43 @@ router.afterEach((to, from, failure) => {
   }
   notice.promotePending()
 
-  // SPA focus management: move focus to the new page's heading so screen
-  // readers announce it. Skip the initial page load (the browser handles that
-  // like any normal page load) and hash-only changes such as the skip link.
-  if (failure || from === START_LOCATION || to.path === from.path) return
+  // Skip the initial page load: the browser reads the title like any normal
+  // page load, and RouteNotice shows any notice as page content.
+  if (from === START_LOCATION) return
+
+  // A real page change, not a hash-only change such as the skip link, and
+  // not a guard redirect back to the page the player is already on.
+  const pageChanged = !failure && to.path !== from.path
+
+  // SPA route announcement: say the new page's title (plus any redirect
+  // notice) through the shared live region. Focus moves alone were sometimes
+  // not announced, because the screen reader was still busy with the clicked
+  // link (e.g. its aria-current change) or hadn't caught up with the new DOM.
+  const announcement = [
+    pageChanged ? to.meta.title : null,
+    notice.current?.text,
+  ].filter(Boolean).join('. ')
+
+  // A newer page change or notice replaces any announcement still waiting to
+  // be made. A hash-only change (skip link) leaves it alone.
+  if (pageChanged || announcement) clearTimeout(announceTimer)
+
   nextTick(() => {
-    document.querySelector('main h1')?.focus()
+    const messages = useMessagesStore()
+    if (pageChanged) {
+      // The live region is atomic, so drop the previous page's messages
+      // first; otherwise a quick navigation would re-read them before the
+      // new title.
+      messages.clearMessages()
+      // Reset focus to the top of the page content so keyboard users start
+      // there. <main> rather than the h1, so the heading isn't read twice.
+      document.getElementById('main')?.focus()
+    }
+    if (!announcement) return
+    // Safari VoiceOver drops a polite live region update made at the same
+    // time as a focus move, so wait until it has dealt with the focus change.
+    const delay = pageChanged ? ANNOUNCE_DELAY_MS : 0
+    announceTimer = setTimeout(() => messages.addMessage(announcement), delay)
   })
 })
 
