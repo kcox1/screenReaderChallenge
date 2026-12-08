@@ -3,7 +3,7 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 
 export default [
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
   {
@@ -20,7 +20,7 @@ export default [
   },
   {
     // Build tooling runs in Node
-    files: ['vite.config.js', 'eslint.config.mjs'],
+    files: ['vite.config.js', 'eslint.config.mjs', 'playwright.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ]
