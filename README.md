@@ -82,3 +82,15 @@ npm run build
 ```sh
 npm run lint
 ```
+
+### End-to-end and accessibility tests
+
+[Playwright](https://playwright.dev/) plays through the game, and [axe-core](https://github.com/dequelabs/axe-core) scans every page and state for accessibility violations. Any violation fails the test.
+
+```sh
+npx playwright install chromium   # one time
+npm run test:e2e                  # builds the app, serves it, runs the tests
+npm run test:e2e:ui               # interactive runner
+```
+
+The tests run automatically on `git push` (a Husky hook, set up by `npm install`) and in CI on pull requests. A deploy to GitHub Pages only happens after they pass.

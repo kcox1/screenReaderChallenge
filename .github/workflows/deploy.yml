@@ -19,8 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
+  # Lint, gameplay and accessibility tests must pass before anything deploys
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
   deploy:
+    needs: e2e
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

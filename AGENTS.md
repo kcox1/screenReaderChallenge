@@ -11,6 +11,7 @@ A **gamified screen reader training application**. Players use a screen reader (
 - **Vue 3** (`<script setup>`), **Vue Router**, **Pinia**, **vue3-cookies**
 - **Vite** build; deployed to **GitHub Pages** by `.github/workflows/deploy.yml` on every push to `main`
 - Node 22 (`package.json` engines `^22.12.0`, `.nvmrc`, CI `node-version`)
+- **Playwright** + **@axe-core/playwright** e2e tests (`e2e/`), **Husky** `pre-push` hook
 - ESLint 9 flat config (`eslint.config.mjs`: `@eslint/js` recommended + `eslint-plugin-vue` essential). `npm run lint` auto-fixes.
 
 ## Structure
@@ -31,6 +32,16 @@ src/
 │   └── RouteNotice.vue  Shows the current redirect notice (after the h1)
 └── views/               One component per route (below)
 ```
+
+## Tests and Gates
+
+- `e2e/*.spec.js` cover the full game and the accessibility patterns below: login/logout, route guards and notices, navigation (title, `<h1>`, focus on `<main>`, announcement), every Manual Control failure message, and the winning playthrough. `npm run test:e2e` builds the app and runs it against `vite preview` on port 4173, so the production `base` path and `404.html` fallback are exercised.
+- **axe-core runs inside the specs**, on every page and on states such as error messages, expanded Code Book sections and the win page. `expectNoA11yViolations()` (`e2e/support/helpers.js`) fails on any violation (WCAG 2.0 to 2.2 A/AA plus best-practice). Treat a failure as a real a11y regression; only disable a rule for a genuine axe false positive, with a comment saying why. Axe can't judge VoiceOver behavior, so manual VoiceOver testing is still needed.
+- **The UI is off-screen, so mouse clicks can't reach it.** Tests activate controls with the keyboard (`activate()`: focus, then Enter), which is also how a screen reader user operates them. Text at `font-size: 0` counts as hidden to Playwright, so use `toBeAttached()` or text matchers rather than `toBeVisible()`.
+- The announcer queues messages (see below), so earlier ones may still be present: assert with `expectAnnounced()` (contains), not exact text. The 5-second auto-clear is deliberately untested.
+- **Plaintext answers live in `e2e/support/answers.js`** and mirror the hashes in `HomeView.vue` and `ManualControlView.vue`. If you change an answer or its hash, update both. This is deliberate: the app's obfuscation only discourages casual cheating.
+- **Gates:** a Husky `pre-push` hook runs `npm run lint:check` and `npm run test:e2e`. `.github/workflows/e2e.yml` runs the same checks in CI (pull requests, non-`main` pushes, and as the first job of `deploy.yml`, which `needs` it). The hook can be skipped with `--no-verify`; CI cannot. The `e2e` check should be marked required in the `main` branch protection rules (a repo setting).
+- `npm run lint` auto-fixes; use `npm run lint:check` to only report.
 
 ## Routes and Game Flow
 

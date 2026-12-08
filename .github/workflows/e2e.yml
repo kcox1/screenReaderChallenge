@@ -1,0 +1,38 @@
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches-ignore: ["main"]
+  # Called by deploy.yml so a deploy only happens after the tests pass
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install node modules
+        run: npm ci
+      - name: Lint
+        run: npm run lint:check
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run e2e and accessibility tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

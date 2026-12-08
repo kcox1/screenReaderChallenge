@@ -1,0 +1,3 @@
+# Same checks CI runs. Bypass with `git push --no-verify` only if you must;
+# CI will still enforce them.
+npm run lint:check && npm run test:e2e
